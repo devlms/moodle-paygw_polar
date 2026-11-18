@@ -1,0 +1,22 @@
+/* Polar checkout page. Scoped to .paygw-polar. */
+.paygw-polar {
+    max-width: 32rem;
+}
+
+.paygw-polar-what {
+    margin-bottom: .25rem;
+    color: #495057;
+}
+
+.paygw-polar-cost {
+    margin-bottom: 1.25rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.paygw-polar-note {
+    margin-top: 1rem;
+    color: #5b6269;
+    font-size: .875rem;
+}

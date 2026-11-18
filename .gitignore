@@ -1,0 +1,4 @@
+.phpunit.result.cache
+.playwright-cli/
+node_modules/
+phpunit.xml

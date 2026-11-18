@@ -126,8 +126,11 @@ final class checkout_manager_test extends \advanced_testcase {
         string $currency = 'usd',
         string $id = self::CHECKOUT
     ): array {
+        $price = ['id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'source' => 'ad_hoc', 'amount_type' => 'fixed',
+            'price_amount' => $amount, 'price_currency' => $currency, 'product_id' => self::PRODUCT];
         return ['id' => $id, 'url' => self::URL, 'status' => $status, 'amount' => $amount, 'currency' => $currency,
-            'total_amount' => $amount, 'product_id' => self::PRODUCT];
+            'total_amount' => $amount, 'product_id' => self::PRODUCT, 'product_price' => $price,
+            'prices' => [self::PRODUCT => [$price]]];
     }
 
     /**
@@ -280,6 +283,38 @@ final class checkout_manager_test extends \advanced_testcase {
         $failed = array_filter($sink->get_events(), fn($e) => $e instanceof \paygw_polar\event\payment_failed);
         $this->assertCount(1, $failed);
         $sink->close();
+    }
+
+    public function test_tax_taken_out_of_the_checkout_amount_still_matches_the_price(): void {
+        // With inclusive tax Polar may report the checkout amount without tax; the price definition is what counts.
+        $checkout = self::checkout();
+        $checkout['amount'] = 4083;
+        $this->answers(['id' => self::PRODUCT], $checkout);
+        $this->assertSame(self::URL, checkout_manager::start(
+            'enrol_fee',
+            'fee',
+            $this->instanceid,
+            (int) $this->student->id,
+            'Physics'
+        ));
+        $this->assertFalse(client::has_price(self::checkout('open', 4900, 'eur'), self::PRODUCT, 4900, 'USD'));
+        $this->assertFalse(client::has_price(['prices' => []], self::PRODUCT, 4900, 'USD'));
+    }
+
+    public function test_another_validation_error_does_not_make_a_new_product(): void {
+        $this->started();
+        $calls = [];
+        checkout_manager::$curl = $this->fake_curl([
+            [422, ['detail' => [['loc' => ['body', 'currency'], 'msg' => 'Input should be a valid currency']]]],
+        ], $calls);
+        try {
+            checkout_manager::start('enrol_fee', 'fee', $this->instanceid, (int) $this->student->id, 'Physics');
+            $this->fail('A refused checkout throws.');
+        } catch (api_exception $e) {
+            $this->assertSame(422, $e->status);
+            $this->assertStringContainsString('body.currency', $e->getMessage());
+        }
+        $this->assertCount(1, $calls);
     }
 
     public function test_an_order_of_another_checkout_is_ignored(): void {

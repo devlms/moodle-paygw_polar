@@ -181,10 +181,39 @@ class client {
             throw new api_exception(get_string('error:api', 'paygw_polar', 'no checkout url'));
         }
         $samecurrency = strtolower((string) ($checkout['currency'] ?? '')) === strtolower($currency);
-        if (!$samecurrency || (int) ($checkout['amount'] ?? -1) !== $cents) {
+        if (!$samecurrency || !self::has_price($checkout, $productid, $cents, $currency)) {
             throw new api_exception(get_string('error:api', 'paygw_polar', 'the checkout does not have the price asked'));
         }
         return $checkout;
+    }
+
+    /**
+     * Whether a checkout carries our fixed price for the product.
+     *
+     * The checkout's own amount may already have tax taken out (inclusive pricing), so the price definition is
+     * what is compared.
+     *
+     * @param array $checkout
+     * @param string $productid
+     * @param int $cents
+     * @param string $currency
+     * @return bool
+     */
+    public static function has_price(array $checkout, string $productid, int $cents, string $currency): bool {
+        $prices = $checkout['prices'][$productid] ?? [];
+        $prices = is_array($prices) ? $prices : [];
+        if (is_array($checkout['product_price'] ?? null)) {
+            $prices[] = $checkout['product_price'];
+        }
+        foreach ($prices as $price) {
+            if (
+                is_array($price) && ($price['amount_type'] ?? '') === 'fixed' && (int) ($price['price_amount'] ?? -1) === $cents
+                && strtolower((string) ($price['price_currency'] ?? '')) === strtolower($currency)
+            ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

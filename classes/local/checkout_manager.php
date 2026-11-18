@@ -117,7 +117,8 @@ class checkout_manager {
             $checkout = $create($productid);
         } catch (api_exception $e) {
             // A product made here and since deleted in Polar is made again, once.
-            $aboutproduct = in_array($e->status, [404, 422], true) && stripos($e->getMessage(), 'product') !== false;
+            // Polar names the faulty field: body.products for a product it no longer knows.
+            $aboutproduct = $e->status === 404 || ($e->status === 422 && stripos($e->getMessage(), 'products') !== false);
             if (!empty($config['productid']) || !$aboutproduct) {
                 throw $e;
             }

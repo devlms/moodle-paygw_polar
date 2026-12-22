@@ -5,7 +5,7 @@
 
 .paygw-polar-what {
     margin-bottom: .25rem;
-    color: #495057;
+    color: var(--bs-body-color, #495057);
 }
 
 .paygw-polar-cost {

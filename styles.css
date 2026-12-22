@@ -17,6 +17,6 @@
 
 .paygw-polar-note {
     margin-top: 1rem;
-    color: #5b6269;
+    color: var(--bs-secondary-color, #5b6269);
     font-size: .875rem;
 }
